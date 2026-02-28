@@ -1,32 +1,33 @@
 """
-Google Gemini客户端封装 - 使用新的 google.genai SDK
+Google Gemini Client Wrapper - Using new google.genai SDK
 """
 
 import os
 import json
+import re
 from typing import List, Dict, Any, Optional
-from google import genai  # 新的导入方式
-from google.genai import types  # 类型定义
+from google import genai  # New import method
+from google.genai import types  # Type definitions
 
 
 class GeminiClient:
-    """Google Gemini客户端封装类（使用新SDK）"""
+    """Google Gemini Client Wrapper Class (using new SDK)"""
     
     def __init__(self, api_key: Optional[str] = None):
         """
-        初始化客户端
+        Initialize client
         
         Args:
-            api_key: Google Gemini API密钥
+            api_key: Google Gemini API key
         """
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         if not self.api_key:
-            raise ValueError("GEMINI_API_KEY 未设置")
+            raise ValueError("GEMINI_API_KEY not set")
         
-        # 使用新的客户端初始化方式
+        # Use new client initialization method
         self.client = genai.Client(api_key=self.api_key)
         
-        # 设置模型
+        # Set models
         self.default_model = os.getenv("GEMINI_MODEL", "gemini-1.5-pro")
         self.cheap_model = os.getenv("GEMINI_MODEL_CHEAP", "gemini-1.5-flash")
     
@@ -39,21 +40,21 @@ class GeminiClient:
         max_tokens: Optional[int] = None
     ) -> Any:
         """
-        发送聊天完成请求
+        Send chat completion request
         
         Args:
-            messages: 消息列表 [{"role": "system/user", "content": "..."}]
-            tools: 工具定义
-            model: 模型名称
-            temperature: 温度参数
-            max_tokens: 最大token数
+            messages: List of messages [{"role": "system/user", "content": "..."}]
+            tools: Tool definitions
+            model: Model name
+            temperature: Temperature parameter
+            max_tokens: Maximum tokens
         
         Returns:
-            兼容OpenAI格式的响应
+            OpenAI-compatible response format
         """
         model_name = model or self.default_model
         
-        # 转换消息格式
+        # Convert message format
         system_prompt = ""
         user_messages = []
         
@@ -63,33 +64,33 @@ class GeminiClient:
             else:
                 user_messages.append(msg["content"])
         
-        # 构建完整提示
+        # Build complete prompt
         full_prompt = f"{system_prompt}\n\n{' '.join(user_messages)}"
         
-        # 如果有tools，添加到提示中
+        # Add tools to prompt if available
         if tools:
-            full_prompt += f"\n\n可用工具：{json.dumps(tools, ensure_ascii=False, indent=2)}"
-            full_prompt += "\n请以JSON格式返回工具调用：{\"tool\": \"工具名\", \"parameters\": {...}}"
+            full_prompt += f"\n\nAvailable tools: {json.dumps(tools, ensure_ascii=False, indent=2)}"
+            full_prompt += "\nPlease return tool calls in JSON format: {\"tool\": \"tool_name\", \"parameters\": {...}}"
         
-        # 配置生成参数
+        # Configure generation parameters
         config = {
             "temperature": temperature,
             "max_output_tokens": max_tokens or 2048,
         }
         
-        # 调用新SDK
+        # Call new SDK
         response = self.client.models.generate_content(
             model=model_name,
             contents=full_prompt,
             config=config
         )
         
-        # 转换为兼容格式
+        # Convert to compatible format
         return self._convert_response(response, tools)
     
     def _convert_response(self, gemini_response, tools=None):
         """
-        将Gemini响应转换为兼容格式
+        Convert Gemini response to compatible format
         """
         class MockResponse:
             def __init__(self, content, tool_calls=None):
@@ -115,11 +116,10 @@ class GeminiClient:
         
         content = gemini_response.text
         
-        # 尝试解析JSON格式的工具调用
+        # Attempt to parse JSON format tool calls
         tool_calls = None
-        if tools and "{" in content and "}" in content:
+        if tools and content and "{" in content and "}" in content:
             try:
-                import re
                 json_match = re.search(r'\{.*\}', content, re.DOTALL)
                 if json_match:
                     tool_data = json.loads(json_match.group())
@@ -136,9 +136,10 @@ class GeminiClient:
     
     def parse_function_call(self, response) -> Optional[Dict]:
         """
-        解析函数调用
+        Parse function call
         """
-        if hasattr(response.choices[0].message, 'tool_calls') and response.choices[0].message.tool_calls:
+        if (hasattr(response.choices[0].message, 'tool_calls') and 
+            response.choices[0].message.tool_calls):
             tool_call = response.choices[0].message.tool_calls[0]
             return {
                 "name": tool_call.function.name,
@@ -147,11 +148,11 @@ class GeminiClient:
         return None
 
 
-# 全局客户端单例
+# Global client singleton
 _gemini_client = None
 
 def get_gemini_client() -> GeminiClient:
-    """获取Gemini客户端单例"""
+    """Get Gemini client singleton"""
     global _gemini_client
     if _gemini_client is None:
         _gemini_client = GeminiClient()

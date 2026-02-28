@@ -1,6 +1,6 @@
 """
 LLM Module
-Google Gemini集成模块
+Google Gemini integration for chess analysis
 """
 
 from .gemini_client import GeminiClient, gemini_client

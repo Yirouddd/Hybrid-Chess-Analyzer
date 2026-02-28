@@ -1,6 +1,6 @@
 """
 UI Module
-Gradio界面模块
+Gradio interface for the chess application
 """
 
 from .components import render_board

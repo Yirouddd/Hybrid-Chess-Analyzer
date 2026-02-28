@@ -1,6 +1,6 @@
 """
 Sessions Module
-管理用户对话会话
+Manages chess sessions
 """
 
 from .models import ChessSession

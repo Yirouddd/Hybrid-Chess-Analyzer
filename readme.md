@@ -180,4 +180,4 @@ This project is licensed under the **MIT License**.
 
 ---
 
-**If you find this project useful, consider giving it a star **
+### If you find this project useful, consider giving it a star

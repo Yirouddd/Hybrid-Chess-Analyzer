@@ -1,5 +1,5 @@
 """
-对话模式标签页
+Chat Tab Module
 """
 
 import gradio as gr
@@ -8,9 +8,9 @@ import os
 import chess
 from typing import List, Dict, Any, Optional
 
-# 确保这些导入路径正确
+# Ensure these import paths are correct
 from sessions.manager import session_manager
-from llm.gemini_client import gemini_client  # 确保这行正确
+from llm.gemini_client import gemini_client
 from llm.tools import tools
 from llm.prompts import get_analysis_prompt
 from ui.components import render_board
@@ -19,33 +19,33 @@ from chess_core.engine import get_engine
 
 def process_chat_message(message, session_id="default"):
     """
-    处理用户的自然语言输入（使用Gemini）
+    Process user's natural language input (using Gemini)
     """
     if not message or message.strip() == "":
-        return "请输入消息..."
+        return "Please enter a message..."
     
-    # 获取会话
+    # Get session
     session = session_manager.get_session(session_id)
     current_fen = session.board.fen()
-    current_turn = "白方" if session.board.turn == chess.WHITE else "黑方"
+    current_turn = "White" if session.board.turn == chess.WHITE else "Black"
     
     try:
-        # 构建提示词
+        # Construct prompt
         system_prompt = f"""
-        你是一个国际象棋助手。当前棋盘FEN: {current_fen}
-        轮到：{current_turn}
-        走法历史：{session.get_status()['history']}
+        You are a chess assistant. Current board FEN: {current_fen}
+        Turn: {current_turn}
+        Move history: {session.get_status()['history']}
         
-        可用工具：
+        Available tools:
         {json.dumps(tools, ensure_ascii=False, indent=2)}
         
-        请分析用户输入，如果需要调用工具，以JSON格式返回：
-        {{"tool": "工具名", "parameters": {{...}}}}
+        Please analyze the user input. If a tool needs to be called, return it in JSON format:
+        {{"tool": "tool_name", "parameters": {{...}}}}
         
-        否则直接回复用户。
+        Otherwise, reply directly to the user.
         """
         
-        # 调用Gemini
+        # Call Gemini
         response = gemini_client.chat_completion(
             messages=[
                 {"role": "system", "content": system_prompt},
@@ -57,7 +57,7 @@ def process_chat_message(message, session_id="default"):
         
         response_message = response.choices[0].message
         
-        # 处理函数调用
+        # Handle function calls
         tool_call = gemini_client.parse_function_call(response)
         
         if tool_call:
@@ -65,13 +65,13 @@ def process_chat_message(message, session_id="default"):
             function_name = tool_call["name"]
             function_args = tool_call["arguments"]
             
-            # 执行对应的函数
+            # Execute corresponding function
             if function_name == "make_move":
                 result = session.make_move(function_args["move"])
                 results.append(result)
                 
             elif function_name == "analyze_position":
-                # 调用引擎分析
+                # Call engine for analysis
                 engine = get_engine()
                 engine_result = engine.analyze_position(session.board.fen())
                 session.last_analysis = engine_result
@@ -85,53 +85,53 @@ def process_chat_message(message, session_id="default"):
                 history = session.get_move_history()
                 results.append({"history": history})
             
-            # 生成自然语言回复
+            # Generate natural language response
             return generate_chat_response(message, session, results, response_message.content)
         else:
-            # 没有函数调用，返回直接回复
+            # No function call, return direct reply
             return response_message.content
             
     except Exception as e:
-        return f"处理出错: {str(e)}。请重试。"
+        return f"Error processing message: {str(e)}. Please try again."
 
 
 def generate_chat_response(original_message, session, results, ai_suggestion=""):
-    """生成自然语言回复"""
+    """Generate natural language response"""
     status = session.get_status()
     
-    # 如果有AI建议，直接使用
+    # If AI suggestion exists, use it directly
     if ai_suggestion:
         return ai_suggestion
     
-    # 否则生成简单回复
+    # Otherwise generate simple response
     if results and "best_move" in results[0]:
         r = results[0]
-        return f"分析完成！推荐走法：{r['best_move']}，评估：{r['evaluation']}。当前{status['status']}，轮到{status['turn']}。"
+        return f"Analysis complete! Recommended move: {r['best_move']}, Evaluation: {r['evaluation']}. Current status: {status['status']}, Turn: {status['turn']}."
     elif results and "move" in results[0] and results[0].get("success"):
-        return f"已记录 {results[0]['move']}。当前{status['status']}，轮到{status['turn']}。"
+        return f"Recorded {results[0]['move']}. Current status: {status['status']}, Turn: {status['turn']}."
     else:
-        return f"当前轮到{status['turn']}，{status['status']}。你想怎么走？"
+        return f"Current turn: {status['turn']}, Status: {status['status']}. What's your move?"
 
 
 def handle_general_chat(message, session):
-    """处理普通对话（没有函数调用）"""
+    """Handle general chat (no function calls)"""
     status = session.get_status()
     
     prompt = f"""
-    用户说：{message}
+    User says: {message}
     
-    当前棋盘状态：
-    - 轮到：{status['turn']}
-    - 状态：{status['status']}
-    - 走法历史：{status['history']}
+    Current board state:
+    - Turn: {status['turn']}
+    - Status: {status['status']}
+    - Move history: {status['history']}
     
-    请以国际象棋助手的身份友好回复。
+    Please respond in a friendly manner as a chess assistant.
     """
     
     try:
         response = gemini_client.chat_completion(
             messages=[
-                {"role": "system", "content": "你是国际象棋助手。"},
+                {"role": "system", "content": "You are a chess assistant."},
                 {"role": "user", "content": prompt}
             ],
             model="gemini-1.5-flash",
@@ -142,50 +142,50 @@ def handle_general_chat(message, session):
         return response.choices[0].message.content
         
     except Exception as e:
-        return f"当前轮到{status['turn']}，请告诉我你的走法。"
+        return f"Current turn: {status['turn']}, please tell me your move."
 
 
 def create_chat_tab():
     """
-    创建对话模式标签页
+    Create chat mode tab
     """
-    with gr.TabItem("💬 AI对话模式"):
+    with gr.TabItem("💬 AI Chat Mode"):
         gr.Markdown("""
-        ### 🎯 像聊天一样下棋！
+        ### 🎯 Play chess like chatting!
         
-        **完全不用输入FEN**，直接描述你的走法：
-        - **走棋**："我走e4"、"对手e5"、"我Nf3，对手Nc6"
-        - **分析**："现在谁优势？"、"分析当前局面"
-        - **重置**："我想重新开始一局"
+        **No need to input FEN**, simply describe your moves:
+        - **Moves**: "I play e4", "Opponent e5", "I play Nf3, opponent Nc6"
+        - **Analysis**: "Who has the advantage now?", "Analyze current position"
+        - **Reset**: "I want to start a new game"
         """)
         
-        # 会话状态
+        # Session state
         session_id = gr.State("default")
         
         with gr.Row():
-            # 左侧：棋盘和信息
+            # Left column: board and info
             with gr.Column(scale=1):
-                # 棋盘显示
+                # Board display
                 chat_board = gr.HTML(
-                    label="当前棋盘",
+                    label="Current board",
                     value=render_board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
                 )
                 
-                # 棋盘状态信息
+                # Board status info
                 with gr.Group():
-                    gr.Markdown("### 📊 当前状态")
+                    gr.Markdown("### 📊 Current Status")
                     
                     with gr.Row():
                         chat_turn = gr.Textbox(
-                            label="轮到",
+                            label="Turn",
                             interactive=False,
-                            value="白方",
+                            value="White",
                             scale=1
                         )
                         chat_status = gr.Textbox(
-                            label="状态",
+                            label="Status",
                             interactive=False,
-                            value="正常对局",
+                            value="Normal play",
                             scale=2
                         )
                     
@@ -197,66 +197,66 @@ def create_chat_tab():
                     )
                     
                     chat_history_moves = gr.Textbox(
-                        label="走法历史",
+                        label="Move history",
                         interactive=False,
                         lines=2,
-                        value="无"
+                        value="None"
                     )
                     
                     with gr.Row():
                         material_balance = gr.Textbox(
-                            label="子力对比",
+                            label="Material balance",
                             interactive=False,
-                            value="白方 39 - 39 黑方"
+                            value="White 39 - 39 Black"
                         )
                         legal_moves = gr.Textbox(
-                            label="合法走法",
+                            label="Legal moves",
                             interactive=False,
                             value="20"
                         )
             
-            # 右侧：对话区域
+            # Right column: chat area
             with gr.Column(scale=1):
                 chatbot = gr.Chatbot(
-                    label="对话记录",
+                    label="Conversation history",
                     height=450,
                     bubble_full_width=False
                 )
                 
                 with gr.Row():
                     msg = gr.Textbox(
-                        label="你的消息",
-                        placeholder="例如：我走e4 / 谁优势？ / 重新开始",
+                        label="Your message",
+                        placeholder="e.g., I play e4 / Who's winning? / New game",
                         lines=2,
                         scale=8
                     )
                     send_btn = gr.Button(
-                        "发送",
+                        "Send",
                         variant="primary",
                         scale=1,
                         min_width=80
                     )
                 
                 with gr.Row():
-                    clear_btn = gr.Button("🗑️ 清空对话", size="sm")
-                    reset_btn = gr.Button("🔄 重置棋盘", size="sm", variant="secondary")
-                    analyze_btn = gr.Button("📊 分析当前", size="sm", variant="secondary")
+                    clear_btn = gr.Button("🗑️ Clear chat", size="sm")
+                    reset_btn = gr.Button("🔄 Reset board", size="sm", variant="secondary")
+                    analyze_btn = gr.Button("📊 Analyze current", size="sm", variant="secondary")
         
-        # 快捷输入示例
-        gr.Markdown("### 📝 快捷输入")
+        # Quick input examples
+        gr.Markdown("### 📝 Quick Input")
         
         examples = [
-            ["开局e4", "我走e4"],
-            ["对手回应", "对手e5"],
-            ["出动马", "我Nf3"],
-            ["对手出马", "对手Nc6"],
-            ["谁优势", "现在谁优势？"],
-            ["分析", "分析当前局面"],
-            ["重置", "我想重新开始"],
-            ["走法历史", "刚才怎么走的？"]
+            ["Opening e4", "I play e4"],
+            ["Opponent responds", "Opponent e5"],
+            ["Develop knight", "I play Nf3"],
+            ["Opponent develops", "Opponent Nc6"],
+            ["Who's winning", "Who has the advantage now?"],
+            ["Analyze", "Analyze current position"],
+            ["Reset", "I want to start a new game"],
+            ["Move history", "What moves have been played?"]
         ]
         
-        # 创建快捷按钮
+        # Create quick buttons
         with gr.Row():
             for i in range(0, len(examples), 4):
                 with gr.Column():
@@ -267,9 +267,9 @@ def create_chat_tab():
                             msg
                         )
         
-        # 函数定义
+        # Function definitions
         def update_chat_display(session_id):
-            """更新棋盘显示和信息"""
+            """Update board display and info"""
             session = session_manager.get_session(session_id)
             status = session.get_status()
             return (
@@ -278,47 +278,47 @@ def create_chat_tab():
                 status["status"],
                 status["fen"],
                 status["history"],
-                f"白方 {status['white_piece_value']} - {status['black_piece_value']} 黑方",
+                f"White {status['white_piece_value']} - {status['black_piece_value']} Black",
                 str(status["legal_moves"])
             )
         
         def chat_respond(message, history, session_id):
-            """处理用户消息并更新界面"""
+            """Process user message and update interface"""
             if not message or message.strip() == "":
                 return "", history, session_id
             
-            # 获取机器人回复
+            # Get bot response
             bot_message = process_chat_message(message, session_id)
             
-            # 更新对话历史
+            # Update conversation history
             history.append((message, bot_message))
             
-            # 更新显示
+            # Update display
             board_html, turn, status, fen, moves, material, legal = update_chat_display(session_id)
             
             return "", history, session_id, board_html, turn, status, fen, moves, material, legal
         
         def reset_chat(session_id):
-            """重置棋盘"""
+            """Reset board"""
             session = session_manager.get_session(session_id)
             session.reset()
             return update_chat_display(session_id)
         
         def analyze_current(session_id):
-            """分析当前局面"""
+            """Analyze current position"""
             session = session_manager.get_session(session_id)
-            bot_message = process_chat_message("分析当前局面", session_id)
+            bot_message = process_chat_message("Analyze current position", session_id)
             
-            # 获取当前对话历史
+            # Get current conversation history
             current_history = chatbot.value or []
-            current_history.append(("分析当前局面", bot_message))
+            current_history.append(("Analyze current position", bot_message))
             
-            # 更新显示
+            # Update display
             board_html, turn, status, fen, moves, material, legal = update_chat_display(session_id)
             
             return current_history, board_html, turn, status, fen, moves, material, legal
         
-        # 事件绑定
+        # Event bindings
         msg.submit(
             chat_respond,
             [msg, chatbot, session_id],
@@ -339,7 +339,7 @@ def create_chat_tab():
             [chat_board, chat_turn, chat_status, chat_fen, 
              chat_history_moves, material_balance, legal_moves]
         ).then(
-            lambda: ("系统：棋盘已重置", None),
+            lambda: ("System: Board has been reset", None),
             None,
             [msg, chatbot],
             queue=False
@@ -359,41 +359,33 @@ def create_chat_tab():
             queue=False
         )
         
-        # 初始加载
-        #demo.load(
-        #    update_chat_display,
-        #    [session_id],
-        #    [chat_board, chat_turn, chat_status, chat_fen, 
-        #     chat_history_moves, material_balance, legal_moves]
-        #)
-        
-        # 帮助信息
-        with gr.Accordion("❓ 使用说明", open=False):
+        # Help information
+        with gr.Accordion("❓ User Guide", open=False):
             gr.Markdown("""
-            ### 如何使用AI对话模式
+            ### How to Use AI Chat Mode
             
-            **基本操作：**
-            1. 在输入框描述你的走法，比如"我走e4"
-            2. AI会自动更新棋盘并回复
-            3. 继续描述对手的走法："对手e5"
-            4. 随时可以问："谁优势？"或"分析一下"
+            **Basic Operations:**
+            1. Describe your move in the input box, e.g., "I play e4"
+            2. AI will automatically update the board and respond
+            3. Continue describing opponent's moves: "Opponent e5"
+            4. Ask questions anytime: "Who's winning?" or "Analyze the position"
             
-            **支持的指令：**
-            - **走棋**："我走[走法]"，"对手[走法]"
-            - **分析**："谁优势？"，"分析局面"，"怎么走？"
-            - **重置**："重新开始"，"新的一局"
+            **Supported Commands:**
+            - **Moves**: "I play [move]", "Opponent [move]"
+            - **Analysis**: "Who's winning?", "Analyze position", "What's the best move?"
+            - **Reset**: "New game", "Start over"
             
-            **走法格式：**
-            - 兵：e4, d5, exd5（吃子）
-            - 马：Nf3, Nc6
-            - 象：Bb5, Bg4
-            - 车：Re1
-            - 后：Qe2
-            - 王：O-O（短易位），O-O-O（长易位）
+            **Move Notation:**
+            - Pawns: e4, d5, exd5 (capture)
+            - Knights: Nf3, Nc6
+            - Bishops: Bb5, Bg4
+            - Rooks: Re1
+            - Queen: Qe2
+            - King: O-O (castling kingside), O-O-O (castling queenside)
             
-            **技巧：**
-            - 可以一次描述多个走法，如"我走e4，对手e5，我Nf3"
-            - 不确定走法名称时，可以用自然语言描述
+            **Tips:**
+            - You can describe multiple moves at once, e.g., "I play e4, opponent e5, I play Nf3"
+            - If unsure about move notation, just describe it naturally
             """)
     
     return {

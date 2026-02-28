@@ -1,6 +1,6 @@
 """
-Stockfish引擎封装
-提供棋局分析功能
+Stockfish Engine Wrapper
+Provides chess position analysis functionality
 """
 
 import chess
@@ -11,29 +11,29 @@ from typing import Dict, Any, Optional
 
 
 class StockfishEngine:
-    """Stockfish引擎封装类"""
+    """Stockfish Engine Wrapper Class"""
     
     def __init__(self, engine_path: str):
         """
-        初始化引擎
+        Initialize engine
         
         Args:
-            engine_path: Stockfish可执行文件路径
+            engine_path: Path to Stockfish executable
         """
         self.engine_path = engine_path
         self.engine = None
         self._check_engine()
     
     def _check_engine(self):
-        """检查引擎文件是否存在"""
+        """Check if engine file exists"""
         if not os.path.exists(self.engine_path):
             raise FileNotFoundError(
-                f"Stockfish引擎不存在: {self.engine_path}\n"
-                "请下载引擎并设置正确的路径。"
+                f"Stockfish engine not found: {self.engine_path}\n"
+                "Please download the engine and set the correct path."
             )
     
     def _ensure_engine(self):
-        """确保引擎已启动"""
+        """Ensure engine is started"""
         if self.engine is None:
             self.engine = chess.engine.SimpleEngine.popen_uci(self.engine_path)
     
@@ -44,30 +44,30 @@ class StockfishEngine:
         multipv: int = 3
     ) -> Dict[str, Any]:
         """
-        分析棋盘位置
+        Analyze board position
         
         Args:
-            fen: FEN格式的棋盘状态
-            time_limit: 分析时间限制（秒）
-            multipv: 返回的最佳走法数量
+            fen: FEN format board state
+            time_limit: Analysis time limit (seconds)
+            multipv: Number of best moves to return
         
         Returns:
-            包含分析结果的字典
+            Dictionary containing analysis results
         """
         try:
-            # 验证FEN
+            # Validate FEN
             board = chess.Board(fen)
             
-            # 启动引擎
+            # Start engine
             self._ensure_engine()
             
-            # 设置分析限制
+            # Set analysis limit
             limit = chess.engine.Limit(time=time_limit)
             
-            # 获取最佳走法
+            # Get best move
             result = self.engine.play(board, limit)
             
-            # 获取详细分析
+            # Get detailed analysis
             info = self.engine.analyse(
                 board, 
                 limit,
@@ -75,17 +75,17 @@ class StockfishEngine:
                 info=chess.engine.INFO_ALL
             )
             
-            # 获取评估值
+            # Get evaluation
             score = info[0]["score"].white()
             if score.is_mate():
                 mate_in = score.mate()
-                eval_str = f"马在{abs(mate_in)}步内将死"
+                eval_str = f"Mate in {abs(mate_in)}"
                 eval_value = 100.0 if mate_in > 0 else -100.0
             else:
                 eval_value = score.score() / 100.0
                 eval_str = f"{eval_value:+.2f}"
             
-            # 获取后续变化
+            # Get variations
             variations = []
             if "pv" in info[0]:
                 pv_moves = []
@@ -97,7 +97,7 @@ class StockfishEngine:
                         break
                 variations.append(" → ".join(pv_moves))
             
-            # 获取多个最佳走法
+            # Get multiple best moves
             best_moves = []
             for i, analysis in enumerate(info[:multipv]):
                 move = analysis["pv"][0] if "pv" in analysis else None
@@ -105,7 +105,7 @@ class StockfishEngine:
                     move_san = chess.Board(fen).san(move)
                     score = analysis["score"].white()
                     if score.is_mate():
-                        move_eval = f"马在{abs(score.mate())}步"
+                        move_eval = f"Mate in {abs(score.mate())}"
                     else:
                         move_eval = f"{score.score()/100:+.2f}"
                     best_moves.append({
@@ -130,16 +130,16 @@ class StockfishEngine:
         except ValueError as e:
             return {
                 "success": False,
-                "error": f"FEN格式错误: {str(e)}"
+                "error": f"FEN format error: {str(e)}"
             }
         except Exception as e:
             return {
                 "success": False,
-                "error": f"分析失败: {str(e)}"
+                "error": f"Analysis failed: {str(e)}"
             }
     
     def quit(self):
-        """关闭引擎"""
+        """Close engine"""
         if self.engine:
             self.engine.quit()
             self.engine = None
@@ -152,11 +152,11 @@ class StockfishEngine:
         self.quit()
 
 
-# 全局单例
+# Global singleton
 _engine_instance = None
 
 def get_engine(engine_path: str = None) -> StockfishEngine:
-    """获取引擎单例"""
+    """Get engine singleton"""
     global _engine_instance
     if _engine_instance is None:
         if engine_path is None:

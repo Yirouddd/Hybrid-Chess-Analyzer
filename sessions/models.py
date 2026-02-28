@@ -1,5 +1,5 @@
 """
-会话数据模型
+Session Data Models
 """
 
 import chess
@@ -7,46 +7,46 @@ from typing import List, Dict, Any, Optional
 
 
 class ChessSession:
-    """国际象棋会话类，管理单个对话的棋盘状态"""
+    """Chess session class, manages board state for a single conversation"""
     
     def __init__(self, session_id: str = "default"):
         """
-        初始化会话
+        Initialize session
         
         Args:
-            session_id: 会话ID
+            session_id: Session ID
         """
         self.session_id = session_id
         self.board = chess.Board()
         self.history: List[str] = []
         self.last_analysis: Optional[Dict[str, Any]] = None
-        self.created_at = None  # 可以添加时间戳
+        self.created_at = None  # Can add timestamp
         self.updated_at = None
     
     def make_move(self, move_san: str) -> Dict[str, Any]:
         """
-        执行走法
+        Execute a move
         
         Args:
-            move_san: 标准代数记谱法走法
+            move_san: Move in standard algebraic notation
         
         Returns:
-            执行结果
+            Execution result
         """
         try:
-            # 解析走法
+            # Parse move
             move = self.board.parse_san(move_san)
             
-            # 检查合法性
+            # Check legality
             if move not in self.board.legal_moves:
                 return {
                     "success": False,
-                    "error": f"非法走法: {move_san}",
+                    "error": f"Illegal move: {move_san}",
                     "fen": self.board.fen(),
-                    "turn": "白方" if self.board.turn == chess.WHITE else "黑方"
+                    "turn": "White" if self.board.turn == chess.WHITE else "Black"
                 }
             
-            # 执行走法
+            # Execute move
             self.board.push(move)
             self.history.append(move_san)
             
@@ -54,59 +54,59 @@ class ChessSession:
                 "success": True,
                 "fen": self.board.fen(),
                 "move": move_san,
-                "turn": "白方" if self.board.turn == chess.WHITE else "黑方",
+                "turn": "White" if self.board.turn == chess.WHITE else "Black",
                 "move_number": len(self.history)
             }
             
         except ValueError as e:
             return {
                 "success": False,
-                "error": f"无效走法格式: {move_san} - {str(e)}",
+                "error": f"Invalid move format: {move_san} - {str(e)}",
                 "fen": self.board.fen()
             }
     
     def get_status(self) -> Dict[str, Any]:
         """
-        获取当前棋盘状态
+        Get current board status
         
         Returns:
-            状态信息
+            Status information
         """
-        # 检查特殊状态
+        # Check special states
         if self.board.is_checkmate():
-            winner = "黑方" if self.board.turn == chess.WHITE else "白方"
-            status = f"将死！{winner}获胜"
+            winner = "Black" if self.board.turn == chess.WHITE else "White"
+            status = f"Checkmate! {winner} wins"
             game_over = True
         elif self.board.is_stalemate():
-            status = "逼和"
+            status = "Stalemate"
             game_over = True
         elif self.board.is_insufficient_material():
-            status = "子力不足，和棋"
+            status = "Insufficient material, draw"
             game_over = True
         elif self.board.is_seventyfive_moves():
-            status = "75步规则和棋"
+            status = "75-move rule draw"
             game_over = True
         elif self.board.is_fivefold_repetition():
-            status = "五次重复和棋"
+            status = "Fivefold repetition draw"
             game_over = True
         elif self.board.is_check():
-            status = f"{'白方' if self.board.turn == chess.WHITE else '黑方'}被将军"
+            status = f"{'White' if self.board.turn == chess.WHITE else 'Black'} is in check"
             game_over = False
         else:
-            status = "正常对局"
+            status = "Normal play"
             game_over = False
         
-        # 计算双方子力
+        # Calculate material values for both sides
         from chess_core.utils import get_piece_value
         white_value, black_value = get_piece_value(self.board)
         
         return {
             "fen": self.board.fen(),
-            "turn": "白方" if self.board.turn == chess.WHITE else "黑方",
+            "turn": "White" if self.board.turn == chess.WHITE else "Black",
             "turn_code": "w" if self.board.turn == chess.WHITE else "b",
             "status": status,
             "game_over": game_over,
-            "history": " → ".join(self.history) if self.history else "无",
+            "history": " → ".join(self.history) if self.history else "None",
             "move_count": len(self.history),
             "fullmove_number": self.board.fullmove_number,
             "white_piece_value": white_value,
@@ -117,10 +117,10 @@ class ChessSession:
     
     def reset(self) -> Dict[str, Any]:
         """
-        重置棋盘到初始状态
+        Reset board to initial position
         
         Returns:
-            重置结果
+            Reset result
         """
         self.board = chess.Board()
         self.history = []
@@ -128,16 +128,16 @@ class ChessSession:
         
         return {
             "success": True,
-            "message": "棋盘已重置到初始位置",
+            "message": "Board has been reset to initial position",
             "fen": self.board.fen()
         }
     
     def get_move_history(self) -> List[Dict[str, str]]:
         """
-        获取格式化的走法历史
+        Get formatted move history
         
         Returns:
-            走法历史列表，每两步一组
+            List of move history, grouped in pairs
         """
         moves = []
         for i in range(0, len(self.history), 2):
@@ -152,7 +152,7 @@ class ChessSession:
         return moves
     
     def to_dict(self) -> Dict[str, Any]:
-        """转换为字典"""
+        """Convert to dictionary"""
         return {
             "session_id": self.session_id,
             "fen": self.board.fen(),

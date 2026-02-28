@@ -1,5 +1,5 @@
 """
-Chess Core 工具函数
+Chess Core Utility Functions
 """
 
 import chess
@@ -8,13 +8,13 @@ from typing import Optional, Tuple
 
 def validate_fen(fen: str) -> Tuple[bool, Optional[str]]:
     """
-    验证FEN字符串是否合法
+    Validate if FEN string is legal
     
     Args:
-        fen: FEN字符串
+        fen: FEN string
     
     Returns:
-        (是否合法, 错误信息)
+        (is_valid, error_message)
     """
     try:
         chess.Board(fen)
@@ -25,13 +25,13 @@ def validate_fen(fen: str) -> Tuple[bool, Optional[str]]:
 
 def fen_to_board(fen: str) -> Optional[chess.Board]:
     """
-    FEN转棋盘对象
+    Convert FEN to board object
     
     Args:
-        fen: FEN字符串
+        fen: FEN string
     
     Returns:
-        棋盘对象，失败返回None
+        Board object, None if failed
     """
     try:
         return chess.Board(fen)
@@ -41,33 +41,33 @@ def fen_to_board(fen: str) -> Optional[chess.Board]:
 
 def get_game_phase(board: chess.Board) -> str:
     """
-    判断对局阶段
+    Determine game phase
     
     Args:
-        board: 棋盘对象
+        board: Board object
     
     Returns:
-        开局/中局/残局
+        Opening/Middlegame/Endgame
     """
     piece_count = len(board.piece_map())
     
     if piece_count > 28:
-        return "开局"
+        return "Opening"
     elif piece_count > 12:
-        return "中局"
+        return "Middlegame"
     else:
-        return "残局"
+        return "Endgame"
 
 
 def get_piece_value(board: chess.Board) -> Tuple[int, int]:
     """
-    计算双方子力价值
+    Calculate material value for both sides
     
     Args:
-        board: 棋盘对象
+        board: Board object
     
     Returns:
-        (白方子力价值, 黑方子力价值)
+        (white_material_value, black_material_value)
     """
     piece_values = {
         chess.PAWN: 1,
@@ -93,13 +93,13 @@ def get_piece_value(board: chess.Board) -> Tuple[int, int]:
 
 def simplify_fen(fen: str) -> str:
     """
-    简化FEN（只保留棋盘位置和轮到谁）
+    Simplify FEN (keep only board position and whose turn)
     
     Args:
-        fen: 完整FEN
+        fen: Full FEN
     
     Returns:
-        简化FEN
+        Simplified FEN
     """
     parts = fen.split()
     if len(parts) >= 2:

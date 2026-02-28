@@ -1,6 +1,6 @@
 """
-UI可复用组件
-包含棋盘渲染、状态显示等通用UI组件
+UI Reusable Components
+Contains common UI components such as board rendering and status displays
 """
 
 import gradio as gr
@@ -8,20 +8,20 @@ import chess
 
 
 # =====================================
-# 棋盘渲染函数
+# Board Rendering Function
 # =====================================
 
 def render_board(fen):
     """
-    生成可交互的棋盘HTML
+    Generate interactive chess board HTML
     
     Args:
-        fen: FEN格式的棋盘状态字符串
+        fen: FEN format chess position string
         
     Returns:
-        HTML代码
+        HTML code
     """
-    # 处理特殊情况
+    # Handle special cases
     if not fen or fen == "start" or fen.strip() == "":
         fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     
@@ -38,10 +38,10 @@ def render_board(fen):
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/chessboard-1.0.0.min.js"></script>
 
     <script>
-        // 等待DOM和依赖完全加载
+        // Wait for DOM and dependencies to fully load
         function initBoard() {{
             if (typeof $ !== 'undefined' && typeof Chessboard !== 'undefined') {{
-                // 确保容器存在
+                // Ensure container exists
                 if ($('#board').length) {{
                     try {{
                         var board = Chessboard('board', {{
@@ -52,26 +52,26 @@ def render_board(fen):
                             sparePieces: false
                         }});
                         
-                        // 窗口大小变化时重新计算
+                        // Recalculate on window resize
                         $(window).on('resize', function() {{
                             if (board && typeof board.resize === 'function') {{
                                 board.resize();
                             }}
                         }});
                         
-                        console.log('棋盘初始化成功');
+                        console.log('Board initialized successfully');
                     }} catch (e) {{
-                        console.error('棋盘初始化失败:', e);
-                        $('#board').html('<p style="color: red;">棋盘初始化失败</p>');
+                        console.error('Board initialization failed:', e);
+                        $('#board').html('<p style="color: red;">Board initialization failed</p>');
                     }}
                 }}
             }} else {{
-                console.log('等待依赖加载...');
+                console.log('Waiting for dependencies to load...');
                 setTimeout(initBoard, 100);
             }}
         }}
         
-        // 启动初始化
+        // Start initialization
         if (document.readyState === 'loading') {{
             document.addEventListener('DOMContentLoaded', initBoard);
         }} else {{
@@ -96,20 +96,20 @@ def render_board(fen):
 
 
 # =====================================
-# 状态卡片组件
+# Status Card Component
 # =====================================
 
 def create_status_card(title, value, color="blue"):
     """
-    创建状态显示卡片
+    Create a status display card
     
     Args:
-        title: 卡片标题
-        value: 显示的值
-        color: 主题颜色 (blue, green, red, purple)
+        title: Card title
+        value: Value to display
+        color: Theme color (blue, green, red, purple)
     
     Returns:
-        HTML代码
+        HTML code
     """
     color_map = {
         "blue": "#3b82f6",
@@ -141,39 +141,39 @@ def create_status_card(title, value, color="blue"):
 
 
 # =====================================
-# 分析结果显示组件
+# Analysis Result Display Component
 # =====================================
 
 def create_analysis_card(best_move, evaluation, variations=None):
     """
-    创建分析结果显示卡片
+    Create an analysis result display card
     
     Args:
-        best_move: 最佳走法
-        evaluation: 评估值
-        variations: 后续变化列表
+        best_move: Best move
+        evaluation: Evaluation value
+        variations: List of follow-up variations
     
     Returns:
-        HTML代码
+        HTML code
     """
-    # 解析评估值
+    # Parse evaluation value
     try:
         eval_float = float(evaluation)
         if eval_float > 0:
-            advantage = "白方优势"
+            advantage = "White advantage"
             color = "blue"
         elif eval_float < 0:
-            advantage = "黑方优势"
+            advantage = "Black advantage"
             color = "red"
         else:
-            advantage = "均势"
+            advantage = "Equal"
             color = "purple"
     except:
-        advantage = "未知"
+        advantage = "Unknown"
         color = "gray"
         eval_float = 0
     
-    # 构建HTML
+    # Build HTML
     html = f"""
     <div style="
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -184,24 +184,24 @@ def create_analysis_card(best_move, evaluation, variations=None):
         margin: 16px 0;
     ">
         <div style="font-size: 18px; opacity: 0.9; margin-bottom: 12px;">
-            🔍 分析结果
+            🔍 Analysis Result
         </div>
         
         <div style="display: flex; gap: 20px; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 150px;">
-                <div style="font-size: 14px; opacity: 0.8;">最佳走法</div>
+                <div style="font-size: 14px; opacity: 0.8;">Best Move</div>
                 <div style="font-size: 32px; font-weight: bold;">{best_move}</div>
             </div>
             
             <div style="flex: 1; min-width: 150px;">
-                <div style="font-size: 14px; opacity: 0.8;">评估值</div>
+                <div style="font-size: 14px; opacity: 0.8;">Evaluation</div>
                 <div style="font-size: 32px; font-weight: bold;">{evaluation}</div>
                 <div style="font-size: 14px; opacity: 0.9;">{advantage}</div>
             </div>
         </div>
     """
     
-    # 添加后续变化
+    # Add variations
     if variations:
         html += f"""
         <div style="
@@ -210,7 +210,7 @@ def create_analysis_card(best_move, evaluation, variations=None):
             border-top: 1px solid rgba(255,255,255,0.2);
         ">
             <div style="font-size: 14px; opacity: 0.8; margin-bottom: 8px;">
-                后续变化:
+                Follow-up Variations:
             </div>
             <div style="
                 background: rgba(255,255,255,0.1);
@@ -218,7 +218,7 @@ def create_analysis_card(best_move, evaluation, variations=None):
                 padding: 10px;
                 font-family: monospace;
             ">
-                {variations[0] if variations else '无'}
+                {variations[0] if variations else 'None'}
             </div>
         </div>
         """
@@ -228,25 +228,25 @@ def create_analysis_card(best_move, evaluation, variations=None):
 
 
 # =====================================
-# 走法历史显示组件
+# Move History Display Component
 # =====================================
 
 def create_move_history(moves_list):
     """
-    创建走法历史显示
+    Create move history display
     
     Args:
-        moves_list: 走法列表
+        moves_list: List of moves
     
     Returns:
-        HTML代码
+        HTML code
     """
     if not moves_list:
-        return "<p style='color: #64748b;'>暂无走法历史</p>"
+        return "<p style='color: #64748b;'>No move history</p>"
     
     html = '<div style="font-family: monospace;">'
     
-    # 每两个走法一行（白方+黑方）
+    # Two moves per row (White + Black)
     for i in range(0, len(moves_list), 2):
         move_number = i // 2 + 1
         white_move = moves_list[i] if i < len(moves_list) else ""
@@ -270,24 +270,23 @@ def create_move_history(moves_list):
 
 
 # =====================================
-# 棋盘缩略图组件
+# Board Thumbnail Component
 # =====================================
 
 def create_board_thumbnail(fen, size=60):
     """
-    创建棋盘缩略图（用于列表显示）
+    Create a board thumbnail (for list display)
     
     Args:
-        fen: FEN字符串
-        size: 缩略图大小
+        fen: FEN string
+        size: Thumbnail size
     
     Returns:
-        HTML代码
+        HTML code
     """
-    # 简单起见，返回文字描述
-    # 实际应用中可以用canvas或svg生成小棋盘
+    # For simplicity, return text description
     board = chess.Board(fen)
-    turn = "白" if board.turn == chess.WHITE else "黑"
+    turn = "White" if board.turn == chess.WHITE else "Black"
     
     return f"""
     <div style="
@@ -301,26 +300,26 @@ def create_board_thumbnail(fen, size=60):
         font-size: 12px;
         border: 1px solid #cbd5e1;
     ">
-        <div>{turn}方走</div>
-        <div style="font-size: 10px; color: #64748b;">{board.fullmove_number}</div>
+        <div>{turn} to move</div>
+        <div style="font-size: 10px; color: #64748b;">Move {board.fullmove_number}</div>
     </div>
     """
 
 
 # =====================================
-# 消息气泡组件
+# Message Bubble Component
 # =====================================
 
 def create_message_bubble(message, is_user=True):
     """
-    创建聊天消息气泡
+    Create a chat message bubble
     
     Args:
-        message: 消息内容
-        is_user: 是否是用户消息
+        message: Message content
+        is_user: Whether it's a user message
     
     Returns:
-        HTML代码
+        HTML code
     """
     if is_user:
         return f"""
@@ -363,11 +362,11 @@ def create_message_bubble(message, is_user=True):
 
 
 # =====================================
-# 加载动画组件
+# Loading Spinner Component
 # =====================================
 
 def create_loading_spinner():
-    """创建加载动画"""
+    """Create a loading animation"""
     return """
     <div style="display: flex; justify-content: center; padding: 20px;">
         <div style="
@@ -390,44 +389,44 @@ def create_loading_spinner():
 
 
 # =====================================
-# 评估值进度条组件
+# Evaluation Progress Bar Component
 # =====================================
 
 def create_evaluation_bar(evaluation, max_value=5.0):
     """
-    创建评估值进度条
+    Create an evaluation progress bar
     
     Args:
-        evaluation: 评估值（浮点数）
-        max_value: 最大显示值
+        evaluation: Evaluation value (float)
+        max_value: Maximum display value
     
     Returns:
-        HTML代码
+        HTML code
     """
     try:
         eval_float = float(evaluation)
     except:
         eval_float = 0
     
-    # 限制范围
+    # Clamp value range
     eval_float = max(-max_value, min(max_value, eval_float))
     
-    # 计算百分比
+    # Calculate percentage
     percentage = (eval_float + max_value) / (2 * max_value) * 100
     
-    # 确定颜色
+    # Determine color
     if eval_float > 0.5:
-        color = "#3b82f6"  # 蓝
+        color = "#3b82f6"  # Blue
     elif eval_float < -0.5:
-        color = "#ef4444"  # 红
+        color = "#ef4444"  # Red
     else:
-        color = "#8b5cf6"  # 紫
+        color = "#8b5cf6"  # Purple
     
     return f"""
     <div style="margin: 16px 0;">
         <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-            <span style="color: #ef4444;">黑方优势</span>
-            <span style="color: #3b82f6;">白方优势</span>
+            <span style="color: #ef4444;">Black Advantage</span>
+            <span style="color: #3b82f6;">White Advantage</span>
         </div>
         <div style="
             width: 100%;
@@ -448,26 +447,26 @@ def create_evaluation_bar(evaluation, max_value=5.0):
             "></div>
         </div>
         <div style="text-align: center; margin-top: 4px; font-weight: bold;">
-            当前评估: {evaluation}
+            Current Evaluation: {evaluation}
         </div>
     </div>
     """
 
 
 # =====================================
-# 工具提示组件
+# Tooltip Component
 # =====================================
 
 def create_tooltip(text, tooltip):
     """
-    创建带工具提示的文本
+    Create text with tooltip
     
     Args:
-        text: 显示文本
-        tooltip: 提示内容
+        text: Display text
+        tooltip: Tooltip content
     
     Returns:
-        HTML代码
+        HTML code
     """
     return f"""
     <span style="
@@ -496,18 +495,18 @@ def create_tooltip(text, tooltip):
 
 
 # =====================================
-# 快捷按钮组组件
+# Quick Button Group Component
 # =====================================
 
 def create_button_group(buttons):
     """
-    创建按钮组
+    Create a button group
     
     Args:
-        buttons: 按钮列表，每个元素为 (label, value, color)
+        buttons: List of buttons, each element as (label, value, color)
     
     Returns:
-        HTML代码
+        HTML code
     """
     html = '<div style="display: flex; gap: 8px; flex-wrap: wrap;">'
     
@@ -541,17 +540,17 @@ def create_button_group(buttons):
 
 
 # =====================================
-# 主函数测试
+# Main Function Test
 # =====================================
 
 if __name__ == "__main__":
-    # 测试组件
+    # Test components
     import gradio as gr
     
     with gr.Blocks() as test_demo:
-        gr.Markdown("# UI组件测试")
+        gr.Markdown("# UI Component Testing")
         
-        with gr.Tab("棋盘渲染"):
+        with gr.Tab("Board Rendering"):
             fen_input = gr.Textbox(
                 label="FEN",
                 value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
@@ -563,20 +562,20 @@ if __name__ == "__main__":
                 board_output
             )
         
-        with gr.Tab("状态卡片"):
-            gr.HTML(create_status_card("轮到", "白方", "blue"))
-            gr.HTML(create_status_card("评估", "+0.5", "green"))
-            gr.HTML(create_status_card("状态", "被将军", "red"))
+        with gr.Tab("Status Cards"):
+            gr.HTML(create_status_card("Turn", "White", "blue"))
+            gr.HTML(create_status_card("Evaluation", "+0.5", "green"))
+            gr.HTML(create_status_card("Status", "In Check", "red"))
         
-        with gr.Tab("分析卡片"):
+        with gr.Tab("Analysis Card"):
             gr.HTML(create_analysis_card("e4", "+0.35", ["e4 → e5 → Nf3"]))
         
-        with gr.Tab("走法历史"):
+        with gr.Tab("Move History"):
             moves = ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
             gr.HTML(create_move_history(moves))
         
-        with gr.Tab("评估进度条"):
-            eval_slider = gr.Slider(-5, 5, 0.5, label="评估值")
+        with gr.Tab("Evaluation Bar"):
+            eval_slider = gr.Slider(-5, 5, 0.5, label="Evaluation")
             eval_bar = gr.HTML(create_evaluation_bar(0.5))
             eval_slider.change(
                 lambda v: create_evaluation_bar(v),
@@ -584,11 +583,11 @@ if __name__ == "__main__":
                 eval_bar
             )
         
-        with gr.Tab("消息气泡"):
-            gr.HTML(create_message_bubble("我走e4", is_user=True))
-            gr.HTML(create_message_bubble("好的，白方e4。轮到黑方。", is_user=False))
+        with gr.Tab("Message Bubbles"):
+            gr.HTML(create_message_bubble("I play e4", is_user=True))
+            gr.HTML(create_message_bubble("Okay, White e4. Black's turn.", is_user=False))
         
-        with gr.Tab("加载动画"):
+        with gr.Tab("Loading Animation"):
             gr.HTML(create_loading_spinner())
     
     test_demo.launch()

@@ -1,5 +1,5 @@
 """
-提示词模板
+Prompt Templates Module
 """
 
 import chess
@@ -8,37 +8,37 @@ from typing import Dict, Any
 
 def get_system_prompt(fen: str, turn: str, history: str = "") -> str:
     """
-    获取系统提示词
+    Get system prompt
     
     Args:
-        fen: 当前FEN
-        turn: 当前轮到谁
-        history: 走法历史
+        fen: Current FEN
+        turn: Current player to move
+        history: Move history
     
     Returns:
-        系统提示词
+        System prompt
     """
     return f"""
-你是一个专业的国际象棋AI教练。你的任务是帮助用户下棋、分析局势、解答疑问。
+You are a professional chess AI coach. Your task is to help users play chess, analyze positions, and answer questions.
 
-当前对局信息：
-- 棋盘FEN: {fen}
-- 轮到：{turn}
-- 走法历史：{history if history else "无"}
+Current game information:
+- Board FEN: {fen}
+- Turn: {turn}
+- Move history: {history if history else "None"}
 
-你可以：
-1. 执行用户描述的走法（调用 make_move）
-2. 分析当前局势（调用 analyze_position）
-3. 重置棋盘（调用 reset_board）
-4. 查看走法历史（调用 get_move_history）
-5. 解释局势（调用 explain_position）
+You can:
+1. Execute moves described by the user (call make_move)
+2. Analyze current position (call analyze_position)
+3. Reset the board (call reset_board)
+4. View move history (call get_move_history)
+5. Explain the position (call explain_position)
 
-回复要求：
-- 语气友好专业，像真正的教练
-- 解释清楚每个走法的意图
-- 分析局势时要通俗易懂
-- 如果用户描述不清，可以追问
-- 保持对话自然流畅
+Response requirements:
+- Friendly and professional tone, like a real coach
+- Clearly explain the intention behind each move
+- Make position analysis easy to understand
+- Ask clarifying questions if user input is unclear
+- Keep the conversation natural and fluent
 """
 
 
@@ -48,70 +48,70 @@ def get_analysis_prompt(
     results: list
 ) -> str:
     """
-    获取分析提示词
+    Get analysis prompt
     
     Args:
-        original_message: 原始用户消息
-        status: 当前状态
-        results: 操作结果
+        original_message: Original user message
+        status: Current status
+        results: Operation results
     
     Returns:
-        分析提示词
+        Analysis prompt
     """
-    # 构建结果描述
+    # Build result descriptions
     results_desc = []
     for r in results:
         if "best_move" in r:
             results_desc.append(
-                f"- 分析结果：最佳走法 {r['best_move']}，评估 {r['evaluation']}"
+                f"- Analysis result: Best move {r['best_move']}, Evaluation {r['evaluation']}"
             )
         elif "move" in r and r.get("success"):
-            results_desc.append(f"- 执行走法：{r['move']}")
+            results_desc.append(f"- Move executed: {r['move']}")
         elif "message" in r:
-            results_desc.append(f"- 系统消息：{r['message']}")
+            results_desc.append(f"- System message: {r['message']}")
     
     return f"""
-用户消息：{original_message}
+User message: {original_message}
 
-当前棋盘状态：
-- 轮到：{status['turn']}
-- 状态：{status['status']}
-- 走法历史：{status['history']}
-- 子力对比：白方 {status['white_piece_value']} - {status['black_piece_value']} 黑方
-- 合法走法数：{status['legal_moves']}
+Current board state:
+- Turn: {status['turn']}
+- Status: {status['status']}
+- Move history: {status['history']}
+- Material balance: White {status['white_piece_value']} - {status['black_piece_value']} Black
+- Legal moves: {status['legal_moves']}
 
-操作结果：
-{chr(10).join(results_desc) if results_desc else "无操作"}
+Operation results:
+{chr(10).join(results_desc) if results_desc else "No operations"}
 
-请以AI教练的身份回复用户：
-1. 首先确认执行的操作（如果有）
-2. 解释当前局势的关键点
-3. 如果棋盘有特殊状态（将军、将死等），重点说明
-4. 给出下一步的建议
-5. 询问用户是否需要进一步分析
+Please respond to the user as an AI coach:
+1. First confirm the executed operations (if any)
+2. Explain the key points of the current position
+3. If the board has special states (check, checkmate, etc.), highlight them
+4. Provide suggestions for next moves
+5. Ask if the user needs further analysis
 
-回复要自然、专业、有针对性。
+Response should be natural, professional, and targeted.
 """
 
 
 def get_move_explanation(move_san: str, board_before: chess.Board) -> str:
     """
-    获取走法解释
+    Get move explanation
     
     Args:
-        move_san: 走法
-        board_before: 走法前的棋盘
+        move_san: Move in algebraic notation
+        board_before: Board before the move
     
     Returns:
-        走法解释
+        Move explanation
     """
     explanations = {
-        "e4": "占领中心，控制d5和f5格",
-        "d4": "占领中心，控制e5和c5格",
-        "Nf3": "出动王翼马，控制g1和e5格",
-        "Nc3": "出动后翼马，控制b5和d5格",
-        "O-O": "王车易位，把王转移到安全位置",
-        "O-O-O": "长易位，同时出动后翼车",
+        "e4": "Controls center, attacks d5 and f5 squares",
+        "d4": "Controls center, attacks e5 and c5 squares",
+        "Nf3": "Develops kingside knight, controls g1 and e5 squares",
+        "Nc3": "Develops queenside knight, controls b5 and d5 squares",
+        "O-O": "Kingside castling, moves king to safety",
+        "O-O-O": "Queenside castling, develops rook while protecting king",
     }
     
-    return explanations.get(move_san, f"执行 {move_san}")
+    return explanations.get(move_san, f"Executing {move_san}")
